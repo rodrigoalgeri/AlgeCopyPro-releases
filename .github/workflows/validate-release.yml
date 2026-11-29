@@ -1,0 +1,32 @@
+name: Validar e publicar instalador
+on:
+  push:
+    branches: [main]
+    paths: ['ci/request.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: official-installer-publication
+  cancel-in-progress: false
+jobs:
+  validate-publish:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Obter candidato privado e conferir integridade
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./ci/validate-release.ps1 -Phase download
+      - name: Homologar em Windows descartável
+        shell: pwsh
+        run: ./ci/validate-release.ps1 -Phase test
+      - name: Publicar somente os arquivos aprovados
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./ci/validate-release.ps1 -Phase publish
