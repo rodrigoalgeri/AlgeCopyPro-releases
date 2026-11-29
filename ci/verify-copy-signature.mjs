@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { createHash, createPublicKey, verify } from 'node:crypto';
+import assert from 'node:assert/strict';
+// Public updater key already embedded in the released AlgeCopy executable.
+const keyText=Buffer.from('dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIzQ0UwNzE5NDNCNUZEQTcKUldTbi9iVkRHUWZPSS9qNFg0Z2lFNVl2bFhOb1I5U3RpT3k5SUVOYUlraW81QlZvb2xHdDZld0kK','base64').toString('utf8');
+const key=Buffer.from(keyText.split(/\r?\n/)[1],'base64');
+const file=process.argv[2];
+const data=readFileSync(file);
+const sigText=Buffer.from(readFileSync(file+'.sig','utf8').trim(),'base64').toString('utf8');
+const lines=sigText.trimEnd().split(/\r?\n/);
+assert.equal(lines.length,4);
+assert.ok(lines[0].startsWith('untrusted comment:'));
+assert.ok(lines[2].startsWith('trusted comment: '));
+const signature=Buffer.from(lines[1],'base64'),global=Buffer.from(lines[3],'base64');
+assert.equal(key.length,42);assert.equal(signature.length,74);assert.equal(global.length,64);
+assert.equal(key.subarray(0,2).toString(),'Ed');
+assert.deepEqual(key.subarray(2,10),signature.subarray(2,10),'Chave original divergente.');
+const mode=signature.subarray(0,2).toString();assert.ok(mode==='ED'||mode==='Ed');
+const publicKey=createPublicKey({key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),key.subarray(10)]),format:'der',type:'spki'});
+const msg=mode==='ED'?createHash('blake2b512').update(data).digest():data;
+assert.ok(verify(null,msg,publicKey,signature.subarray(10)),'Assinatura do pacote inválida.');
+const comment=Buffer.from(lines[2].slice('trusted comment: '.length),'utf8');
+assert.ok(verify(null,Buffer.concat([signature.subarray(10),comment]),publicKey,global),'Assinatura do comentário inválida.');
+console.log('PASS: assinatura Minisign com chave original do atualizador.');

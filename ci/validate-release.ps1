@@ -19,7 +19,12 @@ function Api([string[]]$ArgsList) {
 }
 function Hash([string]$file) { return (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() }
 function Check-Manifest {
- $m = Get-Content (Join-Path $root 'manifest.json') -Raw | ConvertFrom-Json
+ $manifestPath = Join-Path $root 'manifest.json'
+ $pinned = Join-Path $work 'manifest.sha256'
+ if (Test-Path -LiteralPath $pinned) {
+  if ((Hash $manifestPath) -ne (Get-Content $pinned -Raw).Trim()) { throw 'Manifesto alterado após download.' }
+ }
+ $m = Get-Content $manifestPath -Raw | ConvertFrom-Json
  if ($m.project -ne $project -or $m.tag -ne $request.officialTag -or !$m.title -or !$m.assets) { throw 'Manifesto candidato inconsistente.' }
  switch ($project) {
   'ad' {
@@ -51,6 +56,18 @@ function Check-Manifest {
   if ($a.name -notmatch '^[A-Za-z0-9._-]+$' -or $a.sha256 -notmatch '^[a-f0-9]{64}$') { throw 'Metadados do arquivo inválidos.' }
   $f = Join-Path (Join-Path $root 'publish') $a.name
   if (!(Test-Path -LiteralPath $f -PathType Leaf) -or (Get-Item -LiteralPath $f).Length -ne $a.size -or (Hash $f) -ne $a.sha256) { throw 'Arquivo candidato alterado.' }
+ }
+ if ($project -eq 'copy') {
+  $latestPath = Join-Path $root 'latest.json'
+  $latestPin = Join-Path $work 'latest.sha256'
+  if (Test-Path -LiteralPath $latestPin) {
+   if ((Hash $latestPath) -ne (Get-Content $latestPin -Raw).Trim()) { throw 'Manifesto de atualização alterado após download.' }
+  }
+  $latest = Get-Content $latestPath -Raw | ConvertFrom-Json
+  $v = $m.tag.Substring(1)
+  $exe = "AlgeCopyPro-$v-Windows-x64-Setup.exe"
+  $sig = (Get-Content (Join-Path (Join-Path $root 'publish') "$exe.sig") -Raw).Trim()
+  if ($latest.version -ne $v -or $latest.platforms.'windows-x86_64'.signature.Trim() -ne $sig -or $latest.platforms.'windows-x86_64'.url -ne "https://github.com/$repo/releases/download/$($m.tag)/$exe") { throw 'Manifesto de atualização inválido.' }
  }
  return $m
 }
@@ -91,6 +108,8 @@ switch ($Phase) {
   Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/releases/assets/$($asset.id)" -Headers @{Authorization="Bearer $env:GH_TOKEN";Accept='application/octet-stream';'X-GitHub-Api-Version'='2022-11-28'} -OutFile $zip
   if ((Hash $zip) -ne $request.sha256) { throw 'Checksum do candidato incorreto.' }
   Expand-Archive -LiteralPath $zip -DestinationPath $root
+  Set-Content -LiteralPath (Join-Path $work 'manifest.sha256') -Value (Hash (Join-Path $root 'manifest.json')) -Encoding ascii
+  if ($project -eq 'copy') { Set-Content -LiteralPath (Join-Path $work 'latest.sha256') -Value (Hash (Join-Path $root 'latest.json')) -Encoding ascii }
   $m = Check-Manifest
   if (!(Test-Path -LiteralPath (Join-Path $root 'test/validate.ps1') -PathType Leaf)) { throw 'Validação obrigatória ausente.' }
   Write-Host "Candidato $($m.tag) recebido em rascunho; integridade conferida."
@@ -107,6 +126,25 @@ switch ($Phase) {
    throw 'Validação obrigatória não aprovada.'
   }
   $null = Check-Manifest
+  $v = $m.tag.Substring(1)
+  $exe = "AlgeCopyPro-$v-Windows-x64-Setup.exe"
+  & node ci/verify-copy-signature.mjs (Join-Path (Join-Path $root 'publish') $exe)
+  if ($LASTEXITCODE -ne 0) { throw 'Assinatura do atualizador não corresponde à chave pública instalada.' }
+  $baseline = Join-Path $work 'baseline.exe'
+  Invoke-WebRequest -Uri 'https://github.com/rodrigoalgeri/AlgeCopyPro-releases/releases/download/v1.10.1/AlgeCopyPro-1.10.1-Windows-x64-Setup.exe' -OutFile $baseline
+  if ((Hash $baseline) -ne 'e9fb61b2aa382e717375e222d0135036ea5124c261304fce70feba795fee5f4b') { throw 'Baseline de upgrade divergente.' }
+  $install = Join-Path $work 'smoke-install'
+  $candidate = Join-Path (Join-Path $root 'publish') $exe
+  $p = Start-Process -FilePath $baseline -ArgumentList "/S /D=$install" -Wait -PassThru
+  if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $install 'algecopypro.exe'))) { throw 'Instalação de referência falhou.' }
+  $data = Join-Path $env:APPDATA 'com.rodrigoalgeri.algecopypro'
+  New-Item -ItemType Directory -Force $data | Out-Null
+  $marker = Join-Path $data 'ci-upgrade-preserve.txt'
+  Set-Content -LiteralPath $marker -Value 'preserve' -Encoding ascii
+  $p = Start-Process -FilePath $candidate -ArgumentList "/S /D=$install" -Wait -PassThru
+  if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $install 'algecopypro.exe')) -or !(Test-Path $marker)) { throw 'Upgrade NSIS falhou ou não preservou dados.' }
+  if ((Get-Content $marker -Raw).Trim() -ne 'preserve') { throw 'Dados alterados no upgrade.' }
+  Write-Host 'PASS: assinatura original, instalação e upgrade NSIS.'
   Set-Content -LiteralPath (Join-Path $work 'passed.txt') -Value $request.sha256 -Encoding ascii
   Write-Host "PASS: homologação Windows de $($m.tag)."
  }
