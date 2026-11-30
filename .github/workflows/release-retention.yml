@@ -1,12 +1,6 @@
 name: Retencao de instaladores e artefatos
+# Automatic maintenance runs in the private source repository; manual fallback only.
 on:
-  push:
-    branches: [main, maintenance/release-retention]
-    paths: ['.github/workflows/release-retention.yml']
-  release:
-    types: [published]
-  schedule:
-    - cron: '17 7 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -46,7 +40,7 @@ jobs:
           active=sorted([r for r in rows if not r["draft"] and any(installer(a) for a in r["assets"])],key=order,reverse=True)
           stable=[r for r in active if not experimental(r)]
           pre=[r for r in active if experimental(r)]
-          keep={r["tag_name"] for r in stable[:5]+pre[:3]}
+          keep={r["tag_name"] for r in active[:5]}
           if stable:
               latest=json.loads(gh(f"repos/{repo}/releases/latest"))
               keep.add(latest["tag_name"])
