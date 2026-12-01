@@ -1,11 +1,11 @@
 {
-  "version": "1.10.4",
+  "version": "1.10.5",
   "notes": "Motor Liquid AlgeGlass Native 0.6 adaptado ao Windows com sete materiais, controles específicos por material e Crystal Glass com ajuste de opacidade. Corrige os parâmetros da camada nativa e preserva a óptica WebGL2. Inclui a correção da ordem do histórico ao colar pelo painel flutuante.",
-  "pub_date": "2026-12-01T04:20:42.648Z",
+  "pub_date": "2026-12-01T06:13:32.708Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbi9iVkRHUWZPSXdpbkJqdDZUbUw4MUFkd3l6Qk9GSm1JZldOMHhDeE04dGNzVHRtKzA1NHlsYndlMEtEYzJFQmxoemlJY3BGMUp1WHdsWHBMUUpEbWtZejZheWhPM0FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDk4ODQwCWZpbGU6QWxnZUNvcHkgUHJvXzEuMTAuNF94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xMC40ClVyNFRTTnBYZC8xcEpsNHY0V25WMlRNTGZFRUpnd1FmQ3dmeVZvdVhnNFZyeWpRVlJORUQweVQ4OEdicFcyUmFka3JHcHlZbTZ3a2t5QXRuQkhZcEFnPT0K",
-      "url": "https://github.com/rodrigoalgeri/AlgeCopyPro-releases/releases/download/v1.10.4/AlgeCopyPro-1.10.4-Windows-x64-Setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTbi9iVkRHUWZPSTlnQnZwNXVzWUlKYWhGTklQa09QNWg1OWducmdoR1lLK0VnZXlxQ1YzRm1FNStOT2FIYUFkYUZtbGloVzdmY1pTQ0N3eUh0b01qUGZmYy9ReDlNVVFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTA1NjExCWZpbGU6QWxnZUNvcHkgUHJvXzEuMTAuNV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xMC41CjB0aEpOQWxBZzROVmNlR29wWWJiQnNyTDN3RVR5amRQTEkvTWtjK1hDb0dGU1BHQUpRWmllK3hIZm91R2lVTkliMEk1YlVnUFZxQmgrL2ZoMDV6WERnPT0K",
+      "url": "https://github.com/rodrigoalgeri/AlgeCopyPro-releases/releases/download/v1.10.5/AlgeCopyPro-1.10.5-Windows-x64-Setup.exe"
     }
   }
 }
